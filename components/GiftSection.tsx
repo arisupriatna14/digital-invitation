@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence, useMotionValue, useTransform, animate as animateValue, type PanInfo } from "framer-motion";
-import { Copy, Check, Gift, ChevronDown, ShoppingBag, Heart, ImagePlus, Send, AlertCircle, CheckCircle2, X, Receipt, RotateCcw, Hand, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Copy, Check, Download, Gift, Package, ChevronDown, ShoppingBag, Heart, ImagePlus, Send, AlertCircle, CheckCircle2, X, Receipt, RotateCcw, Hand, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { WEDDING_DATA, EASE, SPRING } from "@/lib/constants";
 import { copyToClipboard } from "@/lib/utils";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -11,13 +12,16 @@ import Photo from "@/components/ornaments/Photo";
 // Pilih bank lewat dropdown; nomor rekening bank terpilih bisa disalin
 function BankSelector() {
   const accounts = WEDDING_DATA.bankAccounts;
+  const { qris } = WEDDING_DATA;
   const [selected, setSelected] = useState(0);
   const [copied, setCopied] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const account = accounts[selected];
+  // Indeks setelah rekening terakhir = QRIS
+  const isQris = selected === accounts.length;
+  const account = accounts[Math.min(selected, accounts.length - 1)];
 
   const handleCopy = async () => {
-    if (!(await copyToClipboard(account.accountNumber))) return;
+    if (isQris || !(await copyToClipboard(account.accountNumber))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -35,50 +39,95 @@ function BankSelector() {
         <select
           value={selected}
           onChange={(e) => setSelected(Number(e.target.value))}
-          className="input-olive appearance-none pr-10 font-display text-lg italic"
+          className="input-olive appearance-none pr-10 font-display text-base italic"
         >
           {accounts.map((acc, i) => (
-            <option key={acc.bank} value={i}>
+            <option key={acc.accountNumber} value={i}>
               {acc.bank} — a.n. {acc.accountName}
             </option>
           ))}
+          <option value={accounts.length}>{qris.label}</option>
         </select>
         <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-olive/60" />
       </div>
 
       <AnimatePresence mode="wait">
-        <motion.div
-          key={account.bank}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.25 }}
-          className="mt-4 rounded-xl bg-ivory px-4 py-3"
-        >
-          <p className="font-sans text-[9px] uppercase tracking-[0.2em] text-olive/50 mb-1">Nomor Rekening {account.bank}</p>
-          <p className="font-sans text-xl font-medium tracking-[0.15em] text-olive">
-            {account.accountNumber.match(/.{1,4}/g)?.join(" ")}
-          </p>
-          <p className="font-serif text-sm italic text-olive/60 mt-1">a.n. {account.accountName}</p>
-        </motion.div>
+        {isQris ? (
+          <motion.div
+            key="qris"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+            className="mt-4"
+          >
+            <div className="overflow-hidden rounded-xl border border-olive/10 bg-white">
+              <Image src={qris.image} alt={`QRIS ${qris.merchantName}`} width={874} height={1240} className="h-auto w-full" />
+            </div>
+            <p className="mt-3 text-center font-serif text-sm italic text-olive/60">
+              Pindai dengan aplikasi bank atau e-wallet apa pun
+            </p>
+            {/* Simpan gambar agar bisa diunggah dari galeri saat dibuka di HP yang sama */}
+            <a href={qris.image} download="QRIS-Ari-Atikah.jpg" className="btn-olive w-full mt-4">
+              <Download size={13} />
+              Simpan Gambar QRIS
+            </a>
+          </motion.div>
+        ) : (
+          <motion.div
+            key={account.accountNumber}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+          >
+          <div className="mt-4 rounded-xl bg-ivory px-4 py-3">
+            <p className="font-sans text-[9px] uppercase tracking-[0.2em] text-olive/50 mb-1">Nomor Rekening {account.bank}</p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-sans text-xl font-medium tracking-[0.15em] text-olive">
+                {account.accountNumber.match(/.{1,4}/g)?.join(" ")}
+              </p>
+              {/* Salin cepat di samping nomor */}
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label="Salin nomor rekening"
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-200 active:scale-90 ${
+                  copied ? "bg-olive text-ivory-light" : "bg-olive/10 text-olive hover:bg-olive/20"
+                }`}
+              >
+                {copied ? <Check size={15} /> : <Copy size={15} />}
+              </button>
+            </div>
+            <p className="font-serif text-sm italic text-olive/60 mt-1">a.n. {account.accountName}</p>
+          </div>
+          </motion.div>
+        )}
       </AnimatePresence>
-
-      <button onClick={handleCopy} className="btn-olive w-full mt-4">
-        {copied ? <Check size={12} /> : <Copy size={12} />}
-        {copied ? "Tersalin!" : "Salin Nomor Rekening"}
-      </button>
-      <button onClick={() => setConfirmOpen(true)} className="btn-outline-olive w-full mt-3">
+      <button onClick={() => setConfirmOpen(true)} className="btn-outline-olive w-full mt-4">
         <Receipt size={13} />
         Konfirmasi Transfer
       </button>
 
-      <TransferConfirmModal open={confirmOpen} onClose={() => setConfirmOpen(false)} defaultBank={account.bank} />
+      <ConfirmModal open={confirmOpen} onClose={() => setConfirmOpen(false)} label="Konfirmasi transfer">
+        <TransferConfirmForm defaultBank={isQris ? qris.label : `${account.bank} — ${account.accountName}`} />
+      </ConfirmModal>
     </motion.div>
   );
 }
 
 // Popup (bottom sheet di HP, dialog di layar lebar) berisi form konfirmasi
-function TransferConfirmModal({ open, onClose, defaultBank }: { open: boolean; onClose: () => void; defaultBank: string }) {
+function ConfirmModal({
+  open,
+  onClose,
+  label,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  label: string;
+  children: React.ReactNode;
+}) {
   // Kunci scroll halaman selama popup terbuka
   useEffect(() => {
     if (!open) return;
@@ -106,7 +155,7 @@ function TransferConfirmModal({ open, onClose, defaultBank }: { open: boolean; o
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Konfirmasi transfer"
+            aria-label={label}
             initial={{ y: "100%", opacity: 0.5 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0.5 }}
@@ -127,7 +176,7 @@ function TransferConfirmModal({ open, onClose, defaultBank }: { open: boolean; o
               </button>
             </div>
             <div className="px-5 pb-8 pt-1">
-              <TransferConfirmForm defaultBank={defaultBank} />
+              {children}
             </div>
           </motion.div>
         </motion.div>
@@ -243,8 +292,9 @@ function TransferConfirmForm({ defaultBank }: { defaultBank: string }) {
               <div className="relative">
                 <select value={bank} onChange={(e) => setBank(e.target.value)} className="input-olive appearance-none pr-10">
                   {WEDDING_DATA.bankAccounts.map((acc) => (
-                    <option key={acc.bank} value={acc.bank}>{acc.bank} — {acc.accountName}</option>
+                    <option key={acc.accountNumber} value={`${acc.bank} — ${acc.accountName}`}>{acc.bank} — {acc.accountName}</option>
                   ))}
+                  <option value={WEDDING_DATA.qris.label}>{WEDDING_DATA.qris.label}</option>
                 </select>
                 <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-olive/60" />
               </div>
@@ -345,10 +395,197 @@ function TransferConfirmForm({ defaultBank }: { defaultBank: string }) {
   );
 }
 
+// Form konfirmasi kirim kado fisik: nama, kado, ekspedisi/resi, foto (opsional)
+function GiftShipConfirmForm() {
+  const [name, setName] = useState("");
+  const [item, setItem] = useState("");
+  const [courier, setCourier] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [status, setStatus] = useState<FormStatus>("idle");
+  const [errorMsg, setErrorMsg] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFile = (f: File | null) => {
+    if (preview) URL.revokeObjectURL(preview);
+    if (!f) {
+      setFile(null);
+      setPreview(null);
+      return;
+    }
+    if (!f.type.startsWith("image/")) {
+      setErrorMsg("Foto harus berupa gambar (JPG/PNG).");
+      return;
+    }
+    if (f.size > 5 * 1024 * 1024) {
+      setErrorMsg("Ukuran gambar maksimal 5 MB.");
+      return;
+    }
+    setErrorMsg("");
+    setFile(f);
+    setPreview(URL.createObjectURL(f));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !item.trim()) return;
+    setStatus("loading");
+    setErrorMsg("");
+    try {
+      const form = new FormData();
+      form.append("name", name.trim());
+      form.append("item", item.trim());
+      form.append("courier", courier.trim());
+      if (file) form.append("photo", file);
+      const res = await fetch("/api/gift-ship-confirm", { method: "POST", body: form });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setErrorMsg(data.error ?? "Terjadi kesalahan. Silakan coba lagi.");
+        setStatus("error");
+        return;
+      }
+      setStatus("success");
+    } catch {
+      setErrorMsg("Terjadi kesalahan. Silakan coba lagi.");
+      setStatus("error");
+    }
+  };
+
+  return (
+    <div>
+      <AnimatePresence mode="wait">
+        {status !== "success" ? (
+          <motion.form
+            key="form"
+            onSubmit={handleSubmit}
+            exit={{ opacity: 0, y: -16, transition: { duration: 0.25 } }}
+            className="space-y-4"
+          >
+            <div className="text-center mb-2">
+              <h4 className="font-script text-3xl leading-tight text-olive">Konfirmasi Kirim Kado</h4>
+              <p className="font-serif text-sm text-olive/60 mt-1">Agar kami tahu kado Anda sedang dalam perjalanan</p>
+            </div>
+
+            <div>
+              <label className="font-sans text-[10px] uppercase tracking-[0.25em] text-olive/60 block mb-2">
+                Nama Pengirim <span className="text-olive-soft">*</span>
+              </label>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama Anda" required className="input-olive" />
+            </div>
+
+            <div>
+              <label className="font-sans text-[10px] uppercase tracking-[0.25em] text-olive/60 block mb-2">
+                Kado yang Dikirim <span className="text-olive-soft">*</span>
+              </label>
+              <input type="text" value={item} onChange={(e) => setItem(e.target.value)} placeholder="Contoh: Rice Cooker" required className="input-olive" />
+            </div>
+
+            <div>
+              <label className="font-sans text-[10px] uppercase tracking-[0.25em] text-olive/60 block mb-2">
+                Ekspedisi &amp; No. Resi
+              </label>
+              <input type="text" value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="JNE - 1234567890 (opsional)" className="input-olive" />
+            </div>
+
+            <div>
+              <label className="font-sans text-[10px] uppercase tracking-[0.25em] text-olive/60 block mb-2">
+                Foto Kado / Resi
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
+                className="hidden"
+              />
+              {preview ? (
+                <div className="relative overflow-hidden rounded-xl border border-olive/15 bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={preview} alt="Pratinjau foto kado" className="max-h-64 w-full object-contain" />
+                  <div className="flex items-center justify-between gap-3 border-t border-olive/10 px-4 py-2.5">
+                    <span className="truncate font-sans text-xs text-olive/70">{file?.name}</span>
+                    <button type="button" onClick={() => handleFile(null)} className="shrink-0 font-sans text-xs text-olive underline underline-offset-4">
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-olive/25 bg-white px-4 py-7 text-olive/60 transition hover:border-olive/50 hover:text-olive"
+                >
+                  <ImagePlus size={22} />
+                  <span className="font-sans text-xs">Ketuk untuk memilih foto (opsional)</span>
+                  <span className="font-sans text-[10px] text-olive/40">JPG atau PNG, maks. 5 MB</span>
+                </button>
+              )}
+            </div>
+
+            <AnimatePresence>
+              {errorMsg && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-red-600"
+                >
+                  <AlertCircle size={16} />
+                  <span className="font-sans text-xs">{errorMsg}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <button type="submit" disabled={status === "loading" || !name.trim() || !item.trim()} className="btn-olive w-full">
+              {status === "loading" ? (
+                <span className="flex items-center gap-2">
+                  <motion.span
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                    className="inline-block w-3 h-3 border border-ivory-light/40 border-t-ivory-light rounded-full"
+                  />
+                  Mengirim...
+                </span>
+              ) : (
+                <>
+                  <Send size={13} />
+                  Kirim Konfirmasi
+                </>
+              )}
+            </button>
+          </motion.form>
+        ) : (
+          <motion.div
+            key="success"
+            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ ...SPRING.BOUNCY, delay: 0.1 }}
+            className="px-2 py-8 text-center"
+          >
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ ...SPRING.BOUNCY, delay: 0.3 }}
+              className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-olive/10"
+            >
+              <CheckCircle2 size={32} className="text-olive" />
+            </motion.div>
+            <h4 className="font-script text-4xl text-olive mb-2">Terima Kasih, {name}!</h4>
+            <p className="font-serif text-sm italic text-olive/60">
+              Konfirmasi kiriman {item} telah kami terima. Semoga kebaikan Anda dibalas berlipat ganda.
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 // Alamat pengiriman kado fisik
 function GiftAddress() {
   const { name, phone, address } = WEDDING_DATA.giftAddress;
   const [copied, setCopied] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const handleCopy = async () => {
     if (!(await copyToClipboard(`${name}\n${phone}\n${address}`))) return;
@@ -362,7 +599,7 @@ function GiftAddress() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.7, ease: EASE.OUT_QUART, delay: 0.3 }}
-      className="relative mt-8 bg-olive rounded-3xl px-6 py-7 text-ivory-light overflow-hidden"
+      className="relative mt-8 bg-moss rounded-3xl px-6 py-7 text-ivory-light overflow-hidden"
     >
       <p className="font-script text-4xl leading-tight">Kirim Kado</p>
       <div className="flex items-start justify-between gap-4 mt-3">
@@ -379,6 +616,15 @@ function GiftAddress() {
           {copied ? <Check size={15} /> : <Copy size={15} />}
         </button>
       </div>
+
+      <button onClick={() => setConfirmOpen(true)} className="btn-ivory w-full mt-6">
+        <Package size={14} />
+        Konfirmasi Kirim Kado
+      </button>
+
+      <ConfirmModal open={confirmOpen} onClose={() => setConfirmOpen(false)} label="Konfirmasi kirim kado">
+        <GiftShipConfirmForm />
+      </ConfirmModal>
     </motion.div>
   );
 }

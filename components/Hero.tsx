@@ -1,10 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { WEDDING_DATA, EASE, BACKGROUND_IMAGES } from "@/lib/constants";
 import BackgroundCarousel from "@/components/ornaments/BackgroundCarousel";
-import LaceFrame from "@/components/ornaments/LaceFrame";
-import Photo from "@/components/ornaments/Photo";
 
 export default function Hero() {
   const g = WEDDING_DATA.groom.nickname;
@@ -39,12 +38,15 @@ export default function Hero() {
         transition={{ duration: 2.2, ease: EASE.OUT_EXPO, delay: 1 }}
         className="relative z-10 mt-8"
       >
-        <LaceFrame shape="oval" band={22} className="w-[320px] h-[250px]">
-          <div className="w-[260px] h-[190px] overflow-hidden rounded-[50%]">
-            {/* Sedikit diperbesar lalu digeser ke kanan agar pasangan tepat di tengah oval */}
-            <Photo src={WEDDING_DATA.photos.hero} alt="Foto mempelai" position="center 68%" className="w-full h-full scale-[1.15] translate-x-[4%]" />
-          </div>
-        </LaceFrame>
+        {/* Foto + bingkai renda dalam satu aset */}
+        <Image
+          src="/images/hero-lace-photo.webp"
+          alt="Foto mempelai"
+          width={900}
+          height={663}
+          priority
+          className="h-auto w-[min(86vw,360px)] drop-shadow-[0_10px_24px_rgba(0,0,0,0.25)]"
+        />
       </motion.div>
 
       <motion.h1

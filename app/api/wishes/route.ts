@@ -6,6 +6,8 @@ interface Wish {
   id: string;
   name: string;
   message: string;
+  /** Status kehadiran dari form konfirmasi (kosong untuk ucapan lama) */
+  attending?: boolean;
   createdAt: string;
 }
 
@@ -53,7 +55,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { name, message } = body;
+  const { name, message, attending } = body;
 
   if (!name || typeof name !== "string" || name.trim().length === 0) {
     return NextResponse.json({ error: "Nama wajib diisi" }, { status: 400 });
@@ -69,6 +71,7 @@ export async function POST(req: NextRequest) {
     id: generateId(),
     name: name.trim(),
     message: message.trim(),
+    ...(typeof attending === "boolean" && { attending }),
     createdAt: new Date().toISOString(),
   };
 

@@ -13,7 +13,6 @@ import RSVPSection from "@/components/RSVPSection";
 import PhotoboothSection from "@/components/PhotoboothSection";
 import FootageSection from "@/components/FootageSection";
 import GiftSection, { GiftWishlistSection } from "@/components/GiftSection";
-import WishesSection from "@/components/WishesSection";
 import ClosingSection from "@/components/ClosingSection";
 import MusicPlayer, { type MusicPlayerRef } from "@/components/ui/MusicPlayer";
 import { WEDDING_DATA, BACKGROUND_IMAGES } from "@/lib/constants";
@@ -82,7 +81,6 @@ function Invitation() {
         <GiftSection />
         <GiftWishlistSection />
         <RSVPSection />
-        <WishesSection />
         <ClosingSection />
       </main>
     </>

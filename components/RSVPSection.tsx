@@ -1,19 +1,87 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, AlertCircle } from "lucide-react";
+import { CheckCircle2, AlertCircle, Quote } from "lucide-react";
 import { EASE, SPRING } from "@/lib/constants";
+import { getRelativeTime } from "@/lib/utils";
 import SectionHeader from "@/components/ui/SectionHeader";
 
 type Status = "idle" | "loading" | "success" | "error";
 
+interface Wish {
+  id: string;
+  name: string;
+  message: string;
+  attending?: boolean;
+  createdAt: string;
+}
+
+function WishCard({ wish }: { wish: Wish }) {
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, height: 0, y: -20 }}
+      animate={{ opacity: 1, height: "auto", y: 0 }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.4, ease: EASE.OUT_QUART }}
+      className="bg-ivory-light border border-olive/10 rounded-2xl shadow-sm p-6 relative overflow-hidden"
+    >
+      <Quote size={28} className="text-olive-soft/50 mb-2 rotate-180" />
+      <p className="font-serif text-sm md:text-base italic text-olive/75 leading-relaxed mb-3">
+        {wish.message}
+      </p>
+      <div className="flex items-center justify-between pt-2 border-t border-olive/10">
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate font-sans text-xs font-semibold text-olive/70">{wish.name}</p>
+          {wish.attending !== undefined && (
+            <span
+              className={`shrink-0 rounded-full px-2 py-0.5 font-sans text-[9px] font-medium uppercase tracking-[0.12em] ${
+                wish.attending ? "bg-olive text-ivory-light" : "bg-olive/10 text-olive/60"
+              }`}
+            >
+              {wish.attending ? "Hadir" : "Tidak Hadir"}
+            </span>
+          )}
+        </div>
+        <p className="shrink-0 font-sans text-[10px] text-olive/30">
+          {getRelativeTime(new Date(wish.createdAt))}
+        </p>
+      </div>
+    </motion.div>
+  );
+}
+
+function SkeletonCard() {
+  return (
+    <div className="bg-ivory-light border border-olive/10 rounded-2xl shadow-sm p-6 space-y-3">
+      <div className="skeleton h-3 w-3/4 rounded-full" />
+      <div className="skeleton h-3 w-full rounded-full" />
+      <div className="skeleton h-3 w-5/6 rounded-full" />
+      <div className="skeleton h-3 w-1/3 rounded-full mt-4" />
+    </div>
+  );
+}
+
+// Konfirmasi kehadiran sekaligus ucapan & doa, diikuti daftar ucapan tamu
 export default function RSVPSection() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [attending, setAttending] = useState<boolean | null>(null);
   const [guests, setGuests] = useState(1);
+  const [message, setMessage] = useState("");
   const [status, setStatus] = useState<Status>("idle");
+
+  const [wishes, setWishes] = useState<Wish[]>([]);
+  const [loadingWishes, setLoadingWishes] = useState(true);
+  const [showAll, setShowAll] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/wishes")
+      .then((r) => r.json())
+      .then((data) => { setWishes(data); setLoadingWishes(false); })
+      .catch(() => setLoadingWishes(false));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,11 +93,29 @@ export default function RSVPSection() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, phone, attending, guests: attending ? guests : 0 }),
       });
-      setStatus(res.ok ? "success" : "error");
+      if (!res.ok) {
+        setStatus("error");
+        return;
+      }
+      // Ucapan (opsional) disimpan ke daftar doa restu
+      if (message.trim()) {
+        const wishRes = await fetch("/api/wishes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name.trim(), message: message.trim(), attending }),
+        });
+        if (wishRes.ok) {
+          const newWish: Wish = await wishRes.json();
+          setWishes((prev) => [newWish, ...prev]);
+        }
+      }
+      setStatus("success");
     } catch {
       setStatus("error");
     }
   };
+
+  const displayedWishes = showAll ? wishes : wishes.slice(0, 5);
 
   return (
     <section className="section bg-paper pt-6">
@@ -141,6 +227,21 @@ export default function RSVPSection() {
                 )}
               </AnimatePresence>
 
+              {/* Ucapan & doa */}
+              <div>
+                <label className="font-sans text-[10px] uppercase tracking-[0.25em] text-olive/60 block mb-2">
+                  Ucapan & Doa{" "}
+                  <span className="normal-case text-olive/30">({message.length}/500)</span>
+                </label>
+                <textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value.slice(0, 500))}
+                  placeholder="Tuliskan ucapan dan doa terbaik Anda..."
+                  rows={4}
+                  className="input-olive resize-none"
+                />
+              </div>
+
               {/* Error message */}
               <AnimatePresence>
                 {status === "error" && (
@@ -205,6 +306,51 @@ export default function RSVPSection() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Daftar ucapan & doa */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.7, ease: EASE.OUT_QUART }}
+          className="mt-10"
+        >
+          <h3 className="mb-4 text-center font-script text-4xl text-olive">Ucapan &amp; Doa</h3>
+          <div className="space-y-4 max-h-[520px] overflow-y-auto scrollbar-thin">
+            {loadingWishes ? (
+              <>
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
+              </>
+            ) : (
+              <>
+                <AnimatePresence initial={false}>
+                  {displayedWishes.map((wish) => (
+                    <WishCard key={wish.id} wish={wish} />
+                  ))}
+                </AnimatePresence>
+                {!showAll && wishes.length > 5 && (
+                  <motion.button
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    onClick={() => setShowAll(true)}
+                    className="w-full text-center font-serif text-base text-olive underline underline-offset-4 py-2"
+                  >
+                    Tampilkan lebih banyak ({wishes.length})
+                  </motion.button>
+                )}
+                {wishes.length === 0 && (
+                  <div className="bg-ivory-light border border-olive/10 rounded-2xl shadow-sm p-6 text-center py-8">
+                    <p className="font-serif text-sm italic text-olive/40">
+                      Jadilah yang pertama mengirim ucapan
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </motion.div>
       </div>
     </section>
   );

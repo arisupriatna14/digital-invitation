@@ -34,16 +34,22 @@ export const WEDDING_DATA = {
   },
   bankAccounts: [
     {
-      bank: "BCA",
-      accountNumber: "1234567890",
+      bank: "Bank Jago",
+      accountNumber: "103514841297",
       accountName: "Ari Supriatna",
     },
     {
-      bank: "BRI",
-      accountNumber: "0987654321",
+      bank: "Bank Jago",
+      accountNumber: "109042743571",
       accountName: "Atikah Sulastri",
     },
   ],
+  // QRIS muncul sebagai opsi terakhir di dropdown "Pilih Bank"
+  qris: {
+    label: "QRIS",
+    merchantName: "Wedding: Ari & Atikah",
+    image: "/images/qris-v2.jpg",
+  },
   hashtag: "#AriAtikahBersatu",
   quote: {
     title: "QS. Ar-Rum Ayat 21",
@@ -86,9 +92,9 @@ export const WEDDING_DATA = {
   preweddingVideoId: "",
   instagramFilterUrl: "",
   giftAddress: {
-    name: "Atikah Sulastri",
-    phone: "08xxxxxxxxxx",
-    address: "[Alamat pengiriman kado]",
+    name: "Ari Supriatna",
+    phone: "+6285777282844",
+    address: "Apartment The Nest, Jalan Raden Saleh, Karang Mulya, Karang Tengah (Unit A1908), KOTA TANGERANG, KARANG TENGAH, BANTEN, ID, 15157",
   },
   // Rekomendasi kado; image kosong = tampilkan placeholder
   giftWishlist: [
@@ -97,6 +103,14 @@ export const WEDDING_DATA = {
     { name: "Cooling Blanket 2.0 Plus", note: "Glacier Grey", image: "/images/gifts/cooling-blanket.jpg", url: "https://s.shopee.co.id/2BGQropV4n" },
     { name: "Polar Cooling Fitted Sheet", note: "Glacier Grey", image: "/images/gifts/fitted-sheet.jpg", url: "https://s.shopee.co.id/4qHC2mD3js" },
     { name: "Tineco Vacuum Cleaner", note: "Floor One Switch i5 Power Kit II", image: "/images/gifts/tineco.jpg", url: "https://s.shopee.co.id/8fTucArIX2" },
+    { name: "Turbo Blade", note: "Shark TurboBlade", image: "/images/gifts/turbo-blade.jpg", url: "https://s.shopee.co.id/7KyXw6UR2D" },
+    { name: "Ecohome Slow Juicer", note: "Ecohome", image: "/images/gifts/ecohome-juicer.jpg", url: "https://s.shopee.co.id/9zzJ7GMcRm" },
+    { name: "Slow Juicer", note: "Meco", image: "/images/gifts/slow-juicer.jpg", url: "https://s.shopee.co.id/7Af7kB3ZNL" },
+    { name: "Cast Iron Casserole", note: "Koch & Backen, Dassel 26cm", image: "/images/gifts/cast-iron-casserole.jpg", url: "https://s.shopee.co.id/70LhY5M3EJ" },
+    { name: "Cast Iron Wok", note: "Koch & Backen, Munchen 26cm", image: "/images/gifts/cast-iron-wok.jpg", url: "https://s.shopee.co.id/4VeMZbIyml" },
+    { name: "Cast Iron Clingen", note: "Koch & Backen, Green", image: "/images/gifts/cast-iron-clingen.jpg", url: "https://s.shopee.co.id/2LZrzlfBt3" },
+    { name: "Air Purifier", note: "Xiaomi Smart Air Purifier Elite", image: "/images/gifts/air-purifier.jpg", url: "https://s.shopee.co.id/W8DpDbGIH" },
+    { name: "Rice Cooker", note: "Philips Low Sugar HD4812/50", image: "/images/gifts/rice-cooker.jpg", url: "https://s.shopee.co.id/50b8nYrwPv" },
   ],
   music: {
     src: "/audio/background.m4a",
