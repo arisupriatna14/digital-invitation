@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { motion, useAnimate } from "framer-motion";
 import { Mail } from "lucide-react";
 import { EASE, WEDDING_DATA } from "@/lib/constants";
 import Photo from "@/components/ornaments/Photo";
+import { useInvitedGuest } from "@/lib/guest";
 
 interface EnvelopeOpeningProps {
   /** Dipanggil sinkron saat tombol/segel diklik (untuk memulai musik) */
@@ -28,16 +29,9 @@ const CLIP_POCKET =
 // ukuran teks memakai cqw agar ikut menskala dengan kanvas.
 export default function EnvelopeOpening({ onClick, onOpen, onDone }: EnvelopeOpeningProps) {
   const [scope, animate] = useAnimate();
-  const [guestName, setGuestName] = useState<string>("");
   const [isOpening, setIsOpening] = useState(false);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const name = params.get("to");
-      if (name) setGuestName(decodeURIComponent(name));
-    }
-  }, []);
+  const guestName = useInvitedGuest()?.name ?? "";
 
   const handleOpen = async () => {
     if (isOpening) return;

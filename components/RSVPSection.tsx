@@ -5,6 +5,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, AlertCircle, Quote } from "lucide-react";
 import { EASE, SPRING } from "@/lib/constants";
 import { getRelativeTime } from "@/lib/utils";
+import { ApiError, apiFetch, postJson } from "@/lib/api";
+import { useInvitedGuest } from "@/lib/guest";
+import GuestNameInput from "@/components/ui/GuestNameInput";
 import SectionHeader from "@/components/ui/SectionHeader";
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -13,9 +16,13 @@ interface Wish {
   id: string;
   name: string;
   message: string;
-  attending?: boolean;
+  /** null = ucapan tanpa konfirmasi kehadiran */
+  attending: boolean | null;
   createdAt: string;
 }
+
+// Daftar ucapan diambil sekaligus (maks. per halaman di backend = 100)
+const WISHES_LIMIT = 100;
 
 function WishCard({ wish }: { wish: Wish }) {
   return (
@@ -34,7 +41,7 @@ function WishCard({ wish }: { wish: Wish }) {
       <div className="flex items-center justify-between pt-2 border-t border-olive/10">
         <div className="flex min-w-0 items-center gap-2">
           <p className="truncate font-sans text-xs font-semibold text-olive/70">{wish.name}</p>
-          {wish.attending !== undefined && (
+          {wish.attending !== null && (
             <span
               className={`shrink-0 rounded-full px-2 py-0.5 font-sans text-[9px] font-medium uppercase tracking-[0.12em] ${
                 wish.attending ? "bg-olive text-ivory-light" : "bg-olive/10 text-olive/60"
@@ -65,22 +72,26 @@ function SkeletonCard() {
 
 // Konfirmasi kehadiran sekaligus ucapan & doa, diikuti daftar ucapan tamu
 export default function RSVPSection() {
-  const [name, setName] = useState("");
+  const guest = useInvitedGuest();
+  const [typedName, setName] = useState("");
+  // Tamu dari link personal: nama mengikuti daftar tamu dan tidak bisa diubah
+  const name = guest?.name ?? typedName;
   const [phone, setPhone] = useState("");
   const [attending, setAttending] = useState<boolean | null>(null);
   const [guests, setGuests] = useState(1);
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<Status>("idle");
+  const [errorMsg, setErrorMsg] = useState("");
 
   const [wishes, setWishes] = useState<Wish[]>([]);
   const [loadingWishes, setLoadingWishes] = useState(true);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
-    fetch("/api/wishes")
-      .then((r) => r.json())
-      .then((data) => { setWishes(data); setLoadingWishes(false); })
-      .catch(() => setLoadingWishes(false));
+    apiFetch<Wish[]>(`/wishes?limit=${WISHES_LIMIT}`)
+      .then(setWishes)
+      .catch(() => undefined)
+      .finally(() => setLoadingWishes(false));
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -88,29 +99,19 @@ export default function RSVPSection() {
     if (!name.trim() || attending === null) return;
     setStatus("loading");
     try {
-      const res = await fetch("/api/rsvp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone, attending, guests: attending ? guests : 0 }),
+      // Satu request: backend menyimpan RSVP + ucapan (bila diisi) dalam satu transaksi
+      const { wish } = await postJson<{ wish: Wish | null }>("/rsvps", {
+        name: name.trim(),
+        phone: phone.trim() || undefined,
+        attending,
+        guests: attending ? guests : undefined,
+        message: message.trim() || undefined,
+        guestCode: guest?.code,
       });
-      if (!res.ok) {
-        setStatus("error");
-        return;
-      }
-      // Ucapan (opsional) disimpan ke daftar doa restu
-      if (message.trim()) {
-        const wishRes = await fetch("/api/wishes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: name.trim(), message: message.trim(), attending }),
-        });
-        if (wishRes.ok) {
-          const newWish: Wish = await wishRes.json();
-          setWishes((prev) => [newWish, ...prev]);
-        }
-      }
+      if (wish) setWishes((prev) => [wish, ...prev]);
       setStatus("success");
-    } catch {
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : "Terjadi kesalahan. Silakan coba lagi.");
       setStatus("error");
     }
   };
@@ -141,14 +142,7 @@ export default function RSVPSection() {
                 <label className="font-sans text-[10px] uppercase tracking-[0.25em] text-olive/60 block mb-2">
                   Nama Lengkap <span className="text-olive-soft">*</span>
                 </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Nama Anda"
-                  required
-                  className="input-olive"
-                />
+                <GuestNameInput value={name} onChange={setName} locked={!!guest} />
               </div>
 
               {/* Phone */}
@@ -252,9 +246,7 @@ export default function RSVPSection() {
                     className="flex items-center gap-2 text-red-600 bg-red-50 rounded-xl px-4 py-3"
                   >
                     <AlertCircle size={16} />
-                    <span className="font-sans text-xs">
-                      Terjadi kesalahan. Silakan coba lagi.
-                    </span>
+                    <span className="font-sans text-xs">{errorMsg}</span>
                   </motion.div>
                 )}
               </AnimatePresence>

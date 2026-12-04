@@ -6,6 +6,9 @@ import { motion, AnimatePresence, useMotionValue, useTransform, animate as anima
 import { Copy, Check, Download, Gift, Package, ChevronDown, ShoppingBag, Heart, ImagePlus, Send, AlertCircle, CheckCircle2, X, Receipt, RotateCcw, Hand, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { WEDDING_DATA, EASE, SPRING } from "@/lib/constants";
 import { copyToClipboard } from "@/lib/utils";
+import { ApiError, postForm } from "@/lib/api";
+import { useInvitedGuest } from "@/lib/guest";
+import GuestNameInput from "@/components/ui/GuestNameInput";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Photo from "@/components/ornaments/Photo";
 
@@ -189,7 +192,10 @@ type FormStatus = "idle" | "loading" | "success" | "error";
 
 // Form konfirmasi transfer: nama, nominal, dan unggah bukti
 function TransferConfirmForm({ defaultBank }: { defaultBank: string }) {
-  const [name, setName] = useState("");
+  const guest = useInvitedGuest();
+  const [typedName, setName] = useState("");
+  // Tamu dari link personal: nama mengikuti daftar tamu dan tidak bisa diubah
+  const name = guest?.name ?? typedName;
   const [amount, setAmount] = useState("");
   const [bank, setBank] = useState(defaultBank);
   const [file, setFile] = useState<File | null>(null);
@@ -230,19 +236,14 @@ function TransferConfirmForm({ defaultBank }: { defaultBank: string }) {
     try {
       const form = new FormData();
       form.append("name", name.trim());
+      if (guest?.code) form.append("guestCode", guest.code);
       form.append("amount", String(amountNumber));
       form.append("bank", bank);
       form.append("proof", file);
-      const res = await fetch("/api/gift-confirm", { method: "POST", body: form });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setErrorMsg(data.error ?? "Terjadi kesalahan. Silakan coba lagi.");
-        setStatus("error");
-        return;
-      }
+      await postForm("/transfer-confirmations", form);
       setStatus("success");
-    } catch {
-      setErrorMsg("Terjadi kesalahan. Silakan coba lagi.");
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : "Terjadi kesalahan. Silakan coba lagi.");
       setStatus("error");
     }
   };
@@ -266,7 +267,7 @@ function TransferConfirmForm({ defaultBank }: { defaultBank: string }) {
               <label className="font-sans text-[10px] uppercase tracking-[0.25em] text-olive/60 block mb-2">
                 Nama Pengirim <span className="text-olive-soft">*</span>
               </label>
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama Anda" required className="input-olive" />
+              <GuestNameInput value={name} onChange={setName} locked={!!guest} />
             </div>
 
             <div>
@@ -397,7 +398,10 @@ function TransferConfirmForm({ defaultBank }: { defaultBank: string }) {
 
 // Form konfirmasi kirim kado fisik: nama, kado, ekspedisi/resi, foto (opsional)
 function GiftShipConfirmForm() {
-  const [name, setName] = useState("");
+  const guest = useInvitedGuest();
+  const [typedName, setName] = useState("");
+  // Tamu dari link personal: nama mengikuti daftar tamu dan tidak bisa diubah
+  const name = guest?.name ?? typedName;
   const [item, setItem] = useState("");
   const [courier, setCourier] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -434,19 +438,14 @@ function GiftShipConfirmForm() {
     try {
       const form = new FormData();
       form.append("name", name.trim());
+      if (guest?.code) form.append("guestCode", guest.code);
       form.append("item", item.trim());
-      form.append("courier", courier.trim());
+      if (courier.trim()) form.append("courier", courier.trim());
       if (file) form.append("photo", file);
-      const res = await fetch("/api/gift-ship-confirm", { method: "POST", body: form });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setErrorMsg(data.error ?? "Terjadi kesalahan. Silakan coba lagi.");
-        setStatus("error");
-        return;
-      }
+      await postForm("/gift-shipments", form);
       setStatus("success");
-    } catch {
-      setErrorMsg("Terjadi kesalahan. Silakan coba lagi.");
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : "Terjadi kesalahan. Silakan coba lagi.");
       setStatus("error");
     }
   };
@@ -470,7 +469,7 @@ function GiftShipConfirmForm() {
               <label className="font-sans text-[10px] uppercase tracking-[0.25em] text-olive/60 block mb-2">
                 Nama Pengirim <span className="text-olive-soft">*</span>
               </label>
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama Anda" required className="input-olive" />
+              <GuestNameInput value={name} onChange={setName} locked={!!guest} />
             </div>
 
             <div>
