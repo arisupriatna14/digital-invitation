@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, Copy, Loader2, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Copy, FileSpreadsheet, Loader2, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { copyToClipboard } from "@/lib/utils";
 import { formatDateTime, formatShortDate } from "./format";
@@ -24,20 +24,12 @@ import {
 } from "./ui";
 import { usePagedList } from "./usePagedList";
 import { invitationMessage, whatsappInviteUrl } from "./whatsapp";
+import { GuestImportModal } from "./GuestImportModal";
+import { SIDE_LABEL, STATUS_LABEL } from "./guestLabels";
 
 const OUT = [0.19, 1, 0.22, 1] as const;
 
-export const SIDE_LABEL: Record<GuestSide, string> = {
-  bride: "Pihak Bride",
-  groom: "Pihak Groom",
-  both: "Keduanya",
-};
-
-export const STATUS_LABEL: Record<GuestRsvpStatus, string> = {
-  pending: "Menunggu",
-  attending: "Hadir",
-  not_attending: "Tidak Hadir",
-};
+export { SIDE_LABEL, STATUS_LABEL };
 
 const STATUS_TONE: Record<GuestRsvpStatus, string> = {
   pending: "bg-olive/[0.07] text-olive/65",
@@ -372,6 +364,8 @@ export function GuestPage({ token, onUnauthorized, onChanged, summary }: Section
   const [status, setStatus] = useState<StatusFilter>("all");
   const [side, setSide] = useState<SideFilter>("all");
   const [editing, setEditing] = useState<Guest | null | undefined>(undefined); // undefined = modal tertutup
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const q = useDebounced(search);
 
@@ -479,11 +473,34 @@ export function GuestPage({ token, onUnauthorized, onChanged, summary }: Section
         title="Daftar Tamu"
         description="Kelola tamu undangan dan kirim undangan personal lewat WhatsApp"
         action={
-          <PrimaryButton onClick={() => setEditing(null)}>
-            <Plus size={15} /> Tambah Tamu
-          </PrimaryButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setImporting(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-olive/15 bg-white px-4 py-2.5 font-sans text-xs font-medium text-olive/70 shadow-sm transition hover:border-moss hover:text-olive"
+            >
+              <FileSpreadsheet size={15} /> Impor CSV
+            </button>
+            <PrimaryButton onClick={() => setEditing(null)}>
+              <Plus size={15} /> Tambah Tamu
+            </PrimaryButton>
+          </div>
         }
       />
+
+      <AnimatePresence>
+        {notice && (
+          <motion.p
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            role="status"
+            className="flex items-center gap-2 rounded-2xl bg-moss/15 px-4 py-3 font-sans text-sm text-olive"
+          >
+            <Check size={15} strokeWidth={3} /> {notice}
+          </motion.p>
+        )}
+      </AnimatePresence>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="col-span-2 rounded-2xl bg-moss p-4 text-ivory-light sm:p-5">
@@ -564,6 +581,19 @@ export function GuestPage({ token, onUnauthorized, onChanged, summary }: Section
       />
 
       <AnimatePresence>
+        {importing && (
+          <GuestImportModal
+            token={token}
+            onClose={() => setImporting(false)}
+            onImported={(created) => {
+              setImporting(false);
+              setNotice(`${created} tamu berhasil diimpor dari CSV.`);
+              window.setTimeout(() => setNotice(""), 6000);
+              refresh();
+            }}
+            onUnauthorized={onUnauthorized}
+          />
+        )}
         {editing !== undefined && (
           <GuestFormModal
             guest={editing}
