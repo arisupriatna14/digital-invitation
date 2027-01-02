@@ -36,6 +36,8 @@ export function usePagedList<T>(
     apiFetchPage<T>(`${path}?${params}`, { token })
       .then(({ data, meta }) => {
         if (cancelled) return;
+        // Halaman terakhir bisa kosong setelah barisnya dihapus / tidak lagi cocok dengan filter
+        if (page > 1 && page > meta.totalPages) return setPage(Math.max(1, meta.totalPages));
         setItems(data);
         setMeta(meta);
       })
