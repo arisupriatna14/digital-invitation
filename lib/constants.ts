@@ -50,7 +50,7 @@ export const WEDDING_DATA = {
     merchantName: "Wedding: Ari & Atikah",
     image: "/images/qris-v2.jpg",
   },
-  hashtag: "#AriAtikahBersatu",
+  hashtag: "#hARIbahagiATIKAH",
   quote: {
     title: "QS. Ar-Rum Ayat 21",
     bismillah: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",

@@ -358,11 +358,13 @@ function GuestActions({
 
 type StatusFilter = "all" | GuestRsvpStatus;
 type SideFilter = "all" | GuestSide;
+type SentFilter = "all" | "unsent" | "sent";
 
 export function GuestPage({ token, onUnauthorized, onChanged, summary }: SectionProps & { summary: DashboardSummary | null }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [side, setSide] = useState<SideFilter>("all");
+  const [sent, setSent] = useState<SentFilter>("all");
   const [editing, setEditing] = useState<Guest | null | undefined>(undefined); // undefined = modal tertutup
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState("");
@@ -371,7 +373,12 @@ export function GuestPage({ token, onUnauthorized, onChanged, summary }: Section
 
   const list = usePagedList<Guest>(
     "/admin/guests",
-    { search: q, rsvpStatus: status === "all" ? undefined : status, side: side === "all" ? undefined : side },
+    {
+      search: q,
+      rsvpStatus: status === "all" ? undefined : status,
+      side: side === "all" ? undefined : side,
+      inviteSent: sent === "all" ? undefined : String(sent === "sent"),
+    },
     token,
     onUnauthorized,
   );
@@ -464,6 +471,7 @@ export function GuestPage({ token, onUnauthorized, onChanged, summary }: Section
     { header: "Aksi", align: "right", cell: (g) => actions(g, "row") },
   ];
 
+  const isFiltered = !!q || status !== "all" || side !== "all" || sent !== "all";
   const s = summary?.guests;
   const sentPct = s?.total ? Math.round((s.sent / s.total) * 100) : 0;
 
@@ -531,9 +539,9 @@ export function GuestPage({ token, onUnauthorized, onChanged, summary }: Section
         />
       </div>
 
-      <div className="flex flex-col gap-2 lg:flex-row">
+      <div className="flex flex-col gap-2 2xl:flex-row">
         <SearchInput value={search} onChange={setSearch} />
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Segmented
             value={status}
             onChange={setStatus}
@@ -544,15 +552,27 @@ export function GuestPage({ token, onUnauthorized, onChanged, summary }: Section
               { value: "not_attending", label: "Tidak Hadir" },
             ]}
           />
-          <SelectFilter
-            label="Filter sisi"
-            value={side}
-            onChange={setSide}
-            options={[
-              { value: "all", label: "Semua sisi" },
-              ...(Object.keys(SIDE_LABEL) as GuestSide[]).map((k) => ({ value: k, label: SIDE_LABEL[k] })),
-            ]}
-          />
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <SelectFilter
+              label="Filter status undangan"
+              value={sent}
+              onChange={setSent}
+              options={[
+                { value: "all", label: "Semua undangan" },
+                { value: "unsent", label: "Belum dikirim" },
+                { value: "sent", label: "Sudah dikirim" },
+              ]}
+            />
+            <SelectFilter
+              label="Filter sisi"
+              value={side}
+              onChange={setSide}
+              options={[
+                { value: "all", label: "Semua sisi" },
+                ...(Object.keys(SIDE_LABEL) as GuestSide[]).map((k) => ({ value: k, label: SIDE_LABEL[k] })),
+              ]}
+            />
+          </div>
         </div>
       </div>
 
@@ -560,7 +580,7 @@ export function GuestPage({ token, onUnauthorized, onChanged, summary }: Section
         {...list}
         columns={columns}
         getKey={(g) => g.id}
-        empty="Belum ada tamu. Tambahkan tamu pertama Anda."
+        empty={isFiltered ? "Tidak ada tamu yang cocok dengan filter ini." : "Belum ada tamu. Tambahkan tamu pertama Anda."}
         mobileCard={(g) => (
           <div className="flex gap-3">
             <GuestAvatar guest={g} />
